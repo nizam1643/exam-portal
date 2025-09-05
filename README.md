@@ -1,66 +1,139 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Exam Portal
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A comprehensive web application built with Laravel 11 for managing and conducting online exams. It supports different user roles (Lecturer, Student), various question types, and provides features for class and subject management.
 
-## About Laravel
+## Core Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+1.  **Roles & Access Control:**
+    *   Implemented using the Spatie Laravel Permission package.
+    *   Two primary roles: `Lecturer` and `Student`.
+    *   Access control is enforced primarily through **Policy classes** (e.g., `ExamPolicy`, `StudentExamPolicy`, `StudyClassPolicy`, `StudySubjectPolicy`) and **middleware** (e.g., `auth`, `verified`, and potentially custom role-based middleware on routes).
+    *   Permissions are granularly assigned to roles in `database/seeders/RolePermissionSeeder.php`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+2.  **Authentication:**
+    *   Leverages **Laravel Breeze** for user authentication, including login, registration, password reset, email verification, and password confirmation.
+    *   Standard Laravel `web` guard and `users` provider are used, pointing to the `App\Models\User` model.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+3.  **Exam Creation:**
+    *   Handled by `ExamController` and `ExamQuestionController`.
+    *   `Exam` and `ExamQuestion` models manage exam data and questions.
+    *   The `ExamRepository` handles data persistence for exams.
+    *   Authorization is managed by `ExamPolicy` and `ExamQuestionPolicy`.
+    *   Question types are defined by the `App\Enums\QuestionType` enum, supporting:
+        *   `MCQ_SINGLE`: Multiple Choice Question (single correct answer)
+        *   `MCQ_MULTI`: Multiple Choice Question (multiple correct answers)
+        *   `OPEN_TEXT`: Open-ended text answer
 
-## Learning Laravel
+4.  **Class Management:**
+    *   CRUD operations for `StudyClass` are managed by `StudyClassController`.
+    *   The **Repository + Interface + Policy pattern** is used:
+        *   `app/Repositories/Contracts/StudyClassRepositoryInterface.php` defines the contract.
+        *   `app/Repositories/Eloquent/StudyClassRepository.php` provides the Eloquent implementation.
+        *   `app/Policies/StudyClassPolicy.php` handles authorization.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+5.  **Subject Management:**
+    *   CRUD operations for `StudySubject` are managed by `StudySubjectController`.
+    *   The **Repository + Interface + Policy pattern** is also applied here, similar to Class Management.
+    *   Relationships:
+        *   `StudySubject` has a many-to-many relationship with `StudyClass` (via `class_subject` pivot table).
+        *   Lecturers are likely associated with subjects or classes through their roles and potentially direct relationships in the database (e.g., a lecturer teaching a specific class/subject).
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+6.  **Access Control Logic (Student Exam Access):**
+    *   Students are limited to exams for their registered classes.
+    *   This logic is primarily enforced by `StudentExamPolicy.php`, which likely checks the student's associated classes against the exam's associated classes.
+    *   The `StudentExamController` orchestrates the student's interaction with exams, fetching only relevant exams.
+    *   `ExamAttemptRepository` might also play a role in filtering exams based on student enrollment.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+7.  **Time Limit Functionality:**
+    *   Exams have a `duration` field in the `Exam` model.
+    *   While explicit frontend "timer" or "countdown" JavaScript was not found in a direct search, the time limit is likely managed on the backend by comparing the `ExamAttempt` start time with the `Exam` duration, and potentially enforced via a combination of backend logic in `StudentExamController` and frontend JavaScript (possibly using different naming conventions or a more complex component).
 
-## Laravel Sponsors
+8.  **Additional Features:**
+    *   **Dashboard:** A `DashboardController` provides a central overview, likely tailored to the user's role.
+    *   **User Profile Management:** Standard Breeze profile management is available.
+    *   **Database Seeding:** Comprehensive seeders (`RolePermissionSeeder`, `ClassSeeder`, `SubjectSeeder`, `UserSeeder`) for quick setup and testing. The `UserSeeder.php` creates 3 lecturer accounts and 10 student accounts.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Installation & Setup Instructions
 
-### Premium Partners
+1.  **Clone the repository:**
+    ```bash
+    git clone <repository_url>
+    cd exam-portal
+    ```
+2.  **Install PHP dependencies:**
+    ```bash
+    composer install
+    ```
+3.  **Install Node.js dependencies:**
+    ```bash
+    npm install
+    ```
+4.  **Create `.env` file:**
+    ```bash
+    cp .env.example .env
+    ```
+5.  **Generate application key:**
+    ```bash
+    php artisan key:generate
+    ```
+6.  **Configure database:**
+    *   Edit `.env` file with your database credentials (e.g., `DB_CONNECTION=sqlite`, `DB_DATABASE=/path/to/database.sqlite`).
+7.  **Run migrations and seeders:**
+    ```bash
+    php artisan migrate --seed
+    ```
+    *   This will create tables and populate initial data, including roles, permissions, and default users.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+8.  **Build frontend assets:**
+    ```bash
+    npm run dev # For development
+    # or
+    npm run build # For production
+    ```
+9.  **Start the development server:**
+    ```bash
+    php artisan serve
+    ```
+    *   The application will be accessible at `http://127.0.0.1:8000` (or similar).
 
-## Contributing
+## Demo Login Credentials
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+After running the seeders, you can log in with the following demo accounts:
 
-## Code of Conduct
+| Role      | Email                      | Password   |
+| :-------- | :------------------------- | :--------- |
+| Lecturer  | `lecturer1@example.com`    | `password` |
+| Lecturer  | `lecturer2@example.com`    | `password` |
+| Lecturer  | `lecturer3@example.com`    | `password` |
+| Student   | `student1@example.com`     | `password` |
+| Student   | `student2@example.com`     | `password` |
+| Student   | `student3@example.com`     | `password` |
+| Student   | `student4@example.com`     | `password` |
+| Student   | `student5@example.com`     | `password` |
+| Student   | `student6@example.com`     | `password` |
+| Student   | `student7@example.com`     | `password` |
+| Student   | `student8@example.com`     | `password` |
+| Student   | `student9@example.com`     | `password` |
+| Student   | `student10@example.com`    | `password` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Project Structure
 
-## Security Vulnerabilities
+*   `app/Http/Controllers`: Handles incoming requests and returns responses.
+*   `app/Models`: Eloquent models representing database tables.
+*   `app/Enums`: PHP Enums for defining fixed sets of constants (e.g., `QuestionType`).
+*   `app/Policies`: Defines authorization logic for models and actions.
+*   `app/Repositories/Contracts`: Interfaces defining repository contracts.
+*   `app/Repositories/Eloquent`: Eloquent implementations of repository contracts.
+*   `database/migrations`: Database schema definitions.
+*   `database/seeders`: Populates the database with initial data.
+*   `routes`: Defines web and API routes.
+*   `resources/views`: Blade templates for the frontend.
+*   `resources/js`: JavaScript assets (likely Vue/React components or plain JS).
+*   `resources/css`: CSS assets (likely Tailwind CSS).
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Development Notes
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+*   **Coding Standard:** The project adheres to Laravel's conventions and utilizes the **Interface + Repository pattern** for data abstraction and the **Policy pattern** for robust authorization.
+*   **Testing:** PHPUnit is configured for backend testing (see `phpunit.xml` and `tests/` directory).
+*   **Role and Permission Management:** Roles (`Lecturer`, `Student`) and their associated permissions are managed via the Spatie Laravel Permission package. New roles/permissions should be defined in `database/seeders/RolePermissionSeeder.php` and assigned as needed.
+*   **Frontend:** The frontend uses Vite for asset compilation and likely a JavaScript framework (e.g., Vue.js or React.js) or plain JavaScript with Blade templates.
